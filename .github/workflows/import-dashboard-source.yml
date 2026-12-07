@@ -1,0 +1,27 @@
+name: Import programme dashboards
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/import-dashboard-source.yml
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and unpack the programme source
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f source-archive.b64 ]]; then exit 0; fi
+          base64 --decode --ignore-garbage source-archive.b64 > "$RUNNER_TEMP/jtke.tar.xz"
+          echo "9b03181b46923d412714c62fb48881d431d3eb5211d982916a63e103df56ccd7  $RUNNER_TEMP/jtke.tar.xz" | sha256sum --check
+          tar -xJf "$RUNNER_TEMP/jtke.tar.xz"
+          git rm source-archive.b64
+          git add -- .nojekyll *.html *.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish six programme dashboards with Google Sheets storage'
+          git push origin HEAD:main
